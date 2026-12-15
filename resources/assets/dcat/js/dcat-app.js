@@ -26,6 +26,7 @@ import Validator from './extensions/Validator'
 import DarkMode from './extensions/DarkMode'
 import Overlay from './extensions/Overlay'
 import Tab from './extensions/Tab'
+import Media from './extensions/Media'
 
 import Menu from './bootstrappers/Menu'
 import Footer from './bootstrappers/Footer'
@@ -102,6 +103,8 @@ function listen(Dcat) {
         new Footer(Dcat);
         // data-action 动作绑定(包括删除、批量删除等操作)
         new DataActions(Dcat);
+        // 统一媒体播放与预览管理（视频单例弹窗、审核行内视频互斥、紧凑音频播放条）
+        new Media(Dcat);
     });
 
     // 每个请求都初始化

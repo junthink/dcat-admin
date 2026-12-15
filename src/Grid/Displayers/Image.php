@@ -2,27 +2,43 @@
 
 namespace Dcat\Admin\Grid\Displayers;
 
-use Illuminate\Contracts\Support\Arrayable;
-use Illuminate\Support\Facades\Storage;
+use Closure;
+use Dcat\Admin\Widgets\Image as ImageWidget;
 
+/**
+ * Grid 图片列展示器，内部委托给 Widgets\Image.
+ */
 class Image extends AbstractDisplayer
 {
-    public function display($server = '', $width = 200, $height = 200)
+    /**
+     * 渲染图片列，保持原有 ($server, $width, $height) 签名完全兼容，同时支持传入 Closure 配置.
+     *
+     * @param  string|Closure  $server
+     * @param  int|string|Closure  $width
+     * @param  int|string|Closure  $height
+     * @param  Closure|null  $callback
+     * @return string
+     */
+    public function display($server = '', $width = 200, $height = 200, ?Closure $callback = null)
     {
-        if ($this->value instanceof Arrayable) {
-            $this->value = $this->value->toArray();
+        if ($server instanceof Closure) {
+            $callback = $server;
+            $server = '';
+        } elseif ($width instanceof Closure) {
+            $callback = $width;
+            $width = 200;
+            $height = 200;
+        } elseif ($height instanceof Closure) {
+            $callback = $height;
+            $height = $width;
         }
 
-        return collect((array) $this->value)->filter()->map(function ($path) use ($server, $width, $height) {
-            if (url()->isValidUrl($path) || mb_strpos($path, 'data:image') === 0) {
-                $src = $path;
-            } elseif ($server) {
-                $src = rtrim($server, '/').'/'.ltrim($path, '/');
-            } else {
-                $src = Storage::disk(config('admin.upload.disk'))->url($path);
-            }
+        $widget = ImageWidget::make($this->value, (string) $server, $width, $height);
 
-            return "<img data-action='preview-img' src='$src' style='max-width:{$width}px;max-height:{$height}px;cursor:pointer' class='img img-thumbnail' />";
-        })->implode('&nbsp;');
+        if ($callback instanceof Closure) {
+            $callback->call($this->row, $widget);
+        }
+
+        return $widget->render();
     }
 }

@@ -21,7 +21,10 @@ use Illuminate\Support\Traits\Macroable;
  * @method $this editable(bool|array $options = [])
  * @method $this switch(string $color = '', $refresh = false)
  * @method $this switchGroup($columns = [], string $color = '', $refresh = false)
- * @method $this image($server = '', int $width = 200, int $height = 200)
+ * @method $this image($server = '', $width = 200, $height = 200, ?\Closure $callback = null)
+ * @method $this video($server = '', ?\Closure $callback = null)
+ * @method $this audio($server = '', ?\Closure $callback = null)
+ * @method $this mediaGallery($server = '', ?\Closure $callback = null)
  * @method $this label($style = 'primary', int $max = null)
  * @method $this button($style = 'success');
  * @method $this link($href = '', $target = '_blank');
@@ -76,6 +79,9 @@ class Column
         'switchGroup'      => Displayers\SwitchGroup::class,
         'select'           => Displayers\Select::class,
         'image'            => Displayers\Image::class,
+        'video'            => Displayers\Video::class,
+        'audio'            => Displayers\Audio::class,
+        'mediaGallery'     => Displayers\MediaGallery::class,
         'label'            => Displayers\Label::class,
         'button'           => Displayers\Button::class,
         'link'             => Displayers\Link::class,
