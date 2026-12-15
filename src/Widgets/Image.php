@@ -347,7 +347,7 @@ class Image extends Widget
         $safeAlt = e($this->alt);
 
         if ($this->fit === 'cover') {
-            $boxStyles = [];
+            $boxStyles = ['position:relative', 'overflow:hidden', 'display:inline-flex'];
             if ($width !== '') {
                 $boxStyles[] = "width:{$width}";
                 $boxStyles[] = "flex:0 0 {$width}";
@@ -365,9 +365,10 @@ class Image extends Widget
             }
 
             $imgClass = $this->preview ? 'dcat-media-thumb-img is-clickable' : 'dcat-media-thumb-img';
+            $imgStyle = 'display:block;width:100%;height:100%;object-fit:cover;'.($this->preview ? 'cursor:pointer;' : '');
 
             return '<span class="'.implode(' ', $boxClasses).'" style="'.implode(';', $boxStyles).'">'
-                .'<img'.$action.' src="'.$safeSrc.'" alt="'.$safeAlt.'" loading="lazy" class="'.$imgClass.'" />'
+                .'<img'.$action.' src="'.$safeSrc.'" alt="'.$safeAlt.'" loading="lazy" class="'.$imgClass.'" style="'.$imgStyle.'" />'
                 .'</span>';
         }
 

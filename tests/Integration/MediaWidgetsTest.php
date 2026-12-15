@@ -63,6 +63,9 @@ class MediaWidgetsTest extends TestCase
         $this->assertStringContainsString('data-dcat-video-poster="https://cdn.example/clips/cover.jpg"', $modalWithPoster);
         $this->assertStringContainsString('<img class="dcat-video-poster" src="https://cdn.example/clips/cover.jpg"', $modalWithPoster);
         $this->assertStringContainsString('width:104px;height:120px;flex:0 0 104px;', $modalWithPoster);
+        $this->assertStringContainsString('position:relative;overflow:hidden;', $modalWithPoster);
+        $this->assertStringContainsString('position:absolute;inset:0;width:100%;height:100%;object-fit:cover;', $modalWithPoster);
+        $this->assertStringNotContainsString('btn-default', $modalWithPoster);
         $this->assertStringNotContainsString('class="modal', $modalWithPoster);
 
         // 无封面时自动降级为首帧 #t=0.1

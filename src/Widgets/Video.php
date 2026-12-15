@@ -352,12 +352,12 @@ class Video extends Widget
         $title = $this->title !== null && $this->title !== '' ? $this->title : trans('admin.video_preview');
         $badge = $this->badge === null ? trans('admin.video') : $this->badge;
 
-        $style = "width:{$width};height:{$height};flex:0 0 {$width};";
+        $style = "position:relative;overflow:hidden;width:{$width};height:{$height};flex:0 0 {$width};padding:0;";
         $coverHtml = $this->renderPosterElement($url, $posterUrl);
         $badgeHtml = $badge !== '' ? '<span class="small dcat-media-badge">'.e($badge).'</span>' : '';
 
         return '<button type="button"'
-            .' class="btn btn-default border-0 p-0 dcat-media-thumb dcat-video-trigger"'
+            .' class="dcat-media-thumb dcat-video-trigger"'
             .' style="'.$style.'"'
             .' data-dcat-video-trigger="1"'
             .' data-dcat-video-src="'.e($url).'"'
@@ -387,7 +387,7 @@ class Video extends Widget
         $playLabel = trans('admin.play');
         $expandLabel = trans('admin.expand');
 
-        $style = "width:{$width};height:{$height};max-width:100%;";
+        $style = "position:relative;overflow:hidden;width:{$width};height:{$height};max-width:100%;";
         $coverHtml = $this->renderPosterElement($url, $posterUrl);
 
         return '<div class="dcat-video-inline"'
@@ -420,13 +420,16 @@ class Video extends Widget
      */
     protected function renderPosterElement(string $url, string $posterUrl): string
     {
+        // 使用绝对定位锁死封面尺寸，避免 flex 子项固有宽高或旧 CSS 缓存导致画面溢出
+        $posterStyle = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;';
+
         if ($posterUrl !== '') {
-            return '<img class="dcat-video-poster" src="'.e($posterUrl).'" alt="" loading="lazy" />';
+            return '<img class="dcat-video-poster" src="'.e($posterUrl).'" alt="" loading="lazy" style="'.$posterStyle.'" />';
         }
 
         // 无显式封面时附加 #t=0.1，使浏览器在 preload="metadata" 下渲染视频首帧作为缩略图
         $firstFrameUrl = str_contains($url, '#') ? $url : $url.'#t=0.1';
 
-        return '<video class="dcat-video-poster" src="'.e($firstFrameUrl).'" preload="metadata" muted playsinline tabindex="-1"></video>';
+        return '<video class="dcat-video-poster" src="'.e($firstFrameUrl).'" preload="metadata" muted playsinline tabindex="-1" style="'.$posterStyle.'"></video>';
     }
 }
