@@ -244,22 +244,34 @@
   }
 }
 
-// 紧凑主题化音频播放条
+// 紧凑主题化音频播放条（自定义轨道与圆点滑块，兼容明暗主题与全浏览器统一观感）
 .dcat-audio-player {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 10px 0 6px;
-  border-radius: 18px;
-  border: 1px solid $divider-color;
-  background: rgba(128, 128, 128, .06);
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, .11);
+  background: $white;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
   vertical-align: middle;
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+
+  &:hover {
+    border-color: rgba($primary, .42);
+  }
+
+  &.is-playing {
+    border-color: rgba($primary, .55);
+    background: rgba($primary, .05);
+    box-shadow: 0 0 0 2px rgba($primary, .12);
+  }
 
   .dcat-audio-toggle {
-    flex: 0 0 24px;
-    width: 24px;
-    height: 24px;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
     border: 0;
     border-radius: 50%;
     background: $primary;
@@ -268,12 +280,23 @@
     align-items: center;
     justify-content: center;
     padding: 0;
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 1;
     cursor: pointer;
+    box-shadow: 0 2px 6px rgba($primary, .28);
+    transition: transform .15s ease, opacity .15s ease, box-shadow .15s ease;
 
-    &:hover,
-    &:focus-visible {
-      opacity: .9;
+    .icon-play {
+      margin-left: 2px;
+    }
+
+    &:hover {
+      opacity: .94;
+      box-shadow: 0 3px 8px rgba($primary, .36);
+    }
+
+    &:active {
+      transform: scale(.94);
     }
 
     &:focus-visible {
@@ -283,12 +306,71 @@
   }
 
   .dcat-audio-progress {
+    --dcat-audio-progress: 0%;
     flex: 1 1 auto;
-    min-width: 56px;
+    min-width: 64px;
     height: 4px;
     margin: 0;
-    accent-color: $primary;
+    appearance: none;
+    -webkit-appearance: none;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      $primary 0%,
+      $primary var(--dcat-audio-progress),
+      rgba(128, 128, 128, .22) var(--dcat-audio-progress),
+      rgba(128, 128, 128, .22) 100%
+    );
     cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: transparent;
+    }
+
+    &::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      margin-top: -4px;
+      border-radius: 50%;
+      background: $primary;
+      border: 2px solid $white;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
+      transition: transform .15s ease;
+    }
+
+    &:hover::-webkit-slider-thumb {
+      transform: scale(1.15);
+    }
+
+    &::-moz-range-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, .22);
+    }
+
+    &::-moz-range-progress {
+      height: 4px;
+      border-radius: 999px;
+      background: $primary;
+    }
+
+    &::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: $primary;
+      border: 2px solid $white;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $primary;
+      outline-offset: 4px;
+    }
   }
 
   .dcat-audio-time {
@@ -297,23 +379,26 @@
     line-height: 1;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    opacity: .78;
+    color: inherit;
+    opacity: .75;
   }
 
   .dcat-audio-download {
-    flex: 0 0 22px;
-    width: 22px;
-    height: 22px;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: inherit;
-    opacity: .7;
+    opacity: .68;
     border-radius: 50%;
+    transition: background-color .15s ease, color .15s ease, opacity .15s ease;
 
     &:hover,
     &:focus-visible {
       color: $primary;
+      background: rgba($primary, .1);
       opacity: 1;
     }
   }
@@ -342,5 +427,21 @@ body.dark-mode {
     border-color: $body-dark-border-color;
     background: $body-darker-color;
     color: $body-dark-font-color;
+    box-shadow: none;
+
+    &.is-playing {
+      border-color: rgba($primary, .65);
+      background: rgba($primary, .12);
+    }
+
+    .dcat-audio-progress {
+      &::-webkit-slider-thumb {
+        border-color: $body-darker-color;
+      }
+
+      &::-moz-range-thumb {
+        border-color: $body-darker-color;
+      }
+    }
   }
 }

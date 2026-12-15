@@ -406,7 +406,7 @@ export default class Media {
             if (this.$activeAudio) {
                 this.$activeAudio.removeClass('is-playing is-loading');
                 this.updateAudioIcon(this.$activeAudio, false);
-                this.$activeAudio.find('[data-dcat-audio-seek]').val(0);
+                this.setAudioProgress(this.$activeAudio, 0);
                 this.syncActiveAudioUI(true);
             }
         });
@@ -474,10 +474,12 @@ export default class Media {
 
         if (isSame && Number.isFinite(audio.duration) && audio.duration > 0) {
             audio.currentTime = (clamped / 100) * audio.duration;
+            this.setAudioProgress($player, clamped);
             this.syncActiveAudioUI();
             return;
         }
 
+        this.setAudioProgress($player, clamped);
         this.pendingAudioSeek = clamped;
         this.toggleAudio($player);
     }
@@ -502,7 +504,23 @@ export default class Media {
 
         if (duration > 0) {
             const percent = Math.min(100, (current / duration) * 100);
-            this.$activeAudio.find('[data-dcat-audio-seek]').val(percent.toFixed(1));
+            this.setAudioProgress(this.$activeAudio, percent);
+        }
+    }
+
+    /**
+     * 同步进度条值与轨道填充 CSS 变量
+     *
+     * @param {jQuery} $player
+     * @param {number} percent
+     */
+    setAudioProgress($player, percent) {
+        const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
+        const formatted = clamped.toFixed(1);
+        const $seek = $player.find('[data-dcat-audio-seek]');
+        $seek.val(formatted);
+        if ($seek[0]) {
+            $seek[0].style.setProperty('--dcat-audio-progress', `${formatted}%`);
         }
     }
 
@@ -517,7 +535,7 @@ export default class Media {
         const $prev = this.$activeAudio;
         $prev.removeClass('is-playing is-loading');
         this.updateAudioIcon($prev, false);
-        $prev.find('[data-dcat-audio-seek]').val(0);
+        this.setAudioProgress($prev, 0);
         const presetDuration = $prev.attr('data-dcat-audio-duration') || '';
         $prev.find('[data-dcat-audio-time]').text(presetDuration ? `00:00 / ${presetDuration}` : '00:00');
         this.$activeAudio = null;
