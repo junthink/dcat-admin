@@ -342,7 +342,7 @@ class JsonResponse implements Arrayable
         return $this
             ->status(false)
             ->error(
-                sprintf('[%s] %s', get_class($exception), $exception->getMessage())
+                config('app.debug') ? sprintf('[%s] %s', get_class($exception), $exception->getMessage()) : trans('admin.failed')
             );
     }
 

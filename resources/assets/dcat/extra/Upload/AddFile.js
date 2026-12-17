@@ -4,7 +4,12 @@ export default class AddFile {
         this.uploader = Uploder;
     }
 
-    // 渲染新文件
+    /**
+     * 渲染待上传文件，将文件名与 HTML 标记分开处理。
+     *
+     * @param {Object} file 文件信息
+     * @returns {void}
+     */
     render(file) {
         let _this = this,
             parent = _this.uploader,
@@ -12,16 +17,17 @@ export default class AddFile {
             size = WebUploader.formatSize(file.size),
             $li,
             $btns,
-            fileName = file.name || null;
+            fileName = $('<span>').text(file.name || '').html();
 
         if (showImg) {
-            $li = $(`<li id="${parent.getFileViewSelector(file.id)}" title="${fileName}" >
-                    <p class="file-type">${(file.ext.toUpperCase() || 'FILE')}</p>
+            $li = $(`<li >
+                    <p class="file-type"></p>
                     <p class="imgWrap "></p>
-                    <p class="title" style="">${file.name}</p>
+                    <p class="title" style="">${fileName}</p>
                     <p class="title" style="margin-bottom:20px;">(<b>${size}</b>)</p>
                     </li>`);
 
+            $li.find('.file-type').text(file.ext.toUpperCase() || 'FILE');
             $btns = $(`<div class="file-panel">
                     <a class="btn btn-sm btn-white" data-file-act="cancel"><i class="feather icon-x red-dark" style="font-size:13px"></i></a>
                     <a class="btn btn-sm btn-white" data-file-act="delete" style="display: none">
@@ -33,10 +39,10 @@ export default class AddFile {
                     </div>`).appendTo($li);
         } else {
             $li = $(`
-                    <li id="${parent.getFileViewSelector(file.id)}" title="${file.nam}">
+                    <li>
                     <p class="title" style="display:block">
                         <i class="feather icon-check green _success icon-success"></i>
-                        ${file.name} (${size})
+                        ${fileName} (${size})
                     </p>
                     </li>
                 `);
@@ -53,6 +59,7 @@ export default class AddFile {
 </span>
 `).appendTo($li);
         }
+        $li.attr({id: parent.getFileViewSelector(file.id), title: file.name || ''});
 
         $li.appendTo(parent.$files);
 

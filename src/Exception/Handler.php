@@ -5,8 +5,6 @@ namespace Dcat\Admin\Exception;
 use Dcat\Admin\Contracts\ExceptionHandler;
 use Dcat\Admin\Support\Helper;
 use Illuminate\Http\Exceptions\HttpResponseException;
-use Illuminate\Support\MessageBag;
-use Illuminate\Support\ViewErrorBag;
 
 class Handler implements ExceptionHandler
 {
@@ -45,18 +43,7 @@ class Handler implements ExceptionHandler
             return;
         }
 
-        $error = new MessageBag([
-            'type'    => get_class($exception),
-            'message' => $exception->getMessage(),
-            'file'    => $exception->getFile(),
-            'line'    => $exception->getLine(),
-            'trace'   => $this->replaceBasePath($exception->getTraceAsString()),
-        ]);
-
-        $errors = new ViewErrorBag();
-        $errors->put('exception', $error);
-
-        return view('admin::partials.exception', compact('errors'))->render();
+        return '<div class="alert alert-danger">'.e(trans('admin.failed')).'</div>';
     }
 
     /**
@@ -67,18 +54,5 @@ class Handler implements ExceptionHandler
     public function report(\Throwable $e)
     {
         report($e);
-    }
-
-    /**
-     * @param  string  $path
-     * @return mixed
-     */
-    protected function replaceBasePath(string $path)
-    {
-        return str_replace(
-            str_replace('\\', '/', base_path().'/'),
-            '',
-            str_replace('\\', '/', $path)
-        );
     }
 }

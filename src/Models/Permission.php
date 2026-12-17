@@ -159,7 +159,7 @@ class Permission extends Model implements Sortable
             return false;
         }
 
-        if (! Helper::matchRequestPath($path, $request->decodedPath())) {
+        if (! Helper::matchRequestPath($path, $request->decodedPath(), $request)) {
             return false;
         }
 

@@ -582,7 +582,7 @@ class Form implements Renderable
             }
 
             $status = false;
-            $message = $exception->getMessage() ?: trans('admin.delete_failed');
+            $message = trans('admin.delete_failed');
         }
 
         return $this->sendResponse(
@@ -599,6 +599,10 @@ class Form implements Renderable
      */
     protected function handleException(\Throwable $e)
     {
+        if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            throw $e;
+        }
+
         return Admin::handleException($e);
     }
 
@@ -625,6 +629,10 @@ class Form implements Renderable
             $this->updates = $this->prepareInsert($this->updates);
 
             $id = $this->repository->store($this);
+
+            if ($id && ! ($id instanceof JsonResponse)) {
+                $this->finishUploads();
+            }
 
             // 返回 JsonResponse 对象，直接中断后续逻辑
             if ($id instanceof JsonResponse) {
@@ -800,6 +808,10 @@ class Form implements Renderable
             $this->updates = $this->prepareUpdate($this->updates);
 
             $updated = $this->repository->update($this);
+
+            if ($updated && ! ($updated instanceof JsonResponse)) {
+                $this->finishUploads();
+            }
 
             // 返回 JsonResponse 对象，直接中断后续逻辑
             if ($updated instanceof JsonResponse) {
@@ -1242,10 +1254,6 @@ class Form implements Renderable
         }
 
         $message = $this->mergeValidationMessages($failedValidators);
-
-        if ($message->any() && $this->builder->isCreating()) {
-            $this->deleteFiles($input, true);
-        }
 
         return $message->any() ? $message : false;
     }

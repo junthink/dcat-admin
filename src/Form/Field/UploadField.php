@@ -213,7 +213,7 @@ trait UploadField
 
         if ($result) {
             $path = $this->getUploadPath();
-            UploadOwnership::record($this->storageDisk ?: config('admin.upload.disk'), $path);
+            UploadOwnership::record($this->storageDisk, $path, $this->uploadScope());
             $url = $this->objectUrl($path);
 
             // 上传成功
@@ -352,7 +352,7 @@ trait UploadField
         $data = $rules = $attributes = [];
 
         // 如果文件上传有错误，则直接返回错误信息
-        if ($file->getError() !== UPLOAD_ERR_OK) {
+        if (! $file->isValid()) {
             return $file->getErrorMessage();
         }
 
@@ -396,20 +396,69 @@ trait UploadField
     }
 
     /**
-     * Destroy original files.
+     * 区分不同类型和列名的文件，避免跨字段复用上传结果。
      *
-     * @param $file
+     * @return string 上传字段标识
+     */
+    protected function uploadScope(): string
+    {
+        return static::class.'|'.$this->column.'|'.$this->getDirectory();
+    }
+
+    /**
+     * 验证新增文件归属，普通模型表单保存成功后才清理旧文件和登记。
+     *
+     * @param  string|array|null  $file  提交的文件路径
+     * @return void
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException 路径无效或没有上传凭据
      */
     public function destroyIfChanged($file)
     {
-        if (! $file || ! $this->original) {
-            return $this->destroy();
+        $original = array_filter((array) $this->original);
+        $files = $file === null || $file === '' ? [] : (array) $file;
+        abort_unless($file === null || is_string($file) || is_array($file), 422, 'Invalid file value.');
+        $pending = [];
+        foreach ($files as $value) {
+            abort_unless(is_string($value) && $value !== '', 422, 'Invalid file value.');
+            if (in_array($value, $original, true)) {
+                continue;
+            }
+
+            $path = $this->normalizeUploadPath($value);
+            abort_unless(UploadOwnership::owns($this->storageDisk, $path, $this->uploadScope())
+                && $this->getStorage()->exists($path), 403, 'Invalid upload ownership.');
+            $pending[] = $path;
         }
 
-        $file = array_filter((array) $file);
-        $original = (array) $this->original;
+        // 同一对象可能使用完整 URL 或相对路径，禁止把新绑定的对象当作旧文件删除。
+        $removed = [];
+        foreach (array_diff($original, $files) as $old) {
+            // 历史外链和无法识别的旧值不属于当前磁盘，允许替换但不执行物理删除。
+            try {
+                $path = $this->normalizeUploadPath($old);
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                continue;
+            }
+            if (! in_array($path, $pending, true) && ! $this->retainable) {
+                $removed[] = $old;
+            }
+        }
+        if (! $pending && ! $removed) {
+            return;
+        }
 
-        $this->deleteFile(Arr::except(array_combine($original, $original), $file));
+        $finish = function () use ($pending, $removed) {
+            foreach ($pending as $path) {
+                UploadOwnership::forget($this->storageDisk, $path);
+            }
+            $this->deleteFile($removed);
+        };
+
+        if ($this->form instanceof \Dcat\Admin\Form || $this->form instanceof \Dcat\Admin\Widgets\Form) {
+            $this->form->afterUploadSave($finish);
+        } else {
+            $finish();
+        }
     }
 
     /**
@@ -459,7 +508,7 @@ trait UploadField
         if (str_starts_with($path, $prefix)) {
             $path = substr($path, strlen($prefix));
         }
-        abort_if(preg_match('/[\x00-\x1f\x7f\\\\]/', $path) || str_starts_with($path, '/')
+        abort_if($path === '' || preg_match('/[\x00-\x1f\x7f\\\\]/', $path) || str_starts_with($path, '/')
             || preg_match('~(?:^|/)\.{1,2}(?:/|$)~', $path) || str_contains($path, '://'), 422, 'Invalid upload path.');
 
         return $path;

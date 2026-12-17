@@ -236,6 +236,11 @@ class Field implements Renderable
                     }
                 }
 
+                if (! Helper::isPreviewUrl($src)) {
+                    return '';
+                }
+                $src = e($src);
+
                 return "<img data-action='preview-img' src='$src' style='max-width:{$width}px;max-height:{$height}px' class='img' />";
             })->implode('&nbsp;');
         });
@@ -282,7 +287,12 @@ class Field implements Renderable
                     return '';
                 }
 
+                if (! Helper::isPreviewUrl($url)) {
+                    return '';
+                }
                 $icon = Helper::getFileIcon($name);
+                $name = e($name);
+                $url = e($url);
 
                 return <<<HTML
 <li style="margin-bottom: 0;">

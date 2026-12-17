@@ -17,6 +17,12 @@ class HandleFormController
 {
     use HasUploadedFile;
 
+    /**
+     * 校验并提交组件表单，仅在收到成功响应时完成文件绑定。
+     *
+     * @param  Request  $request  表单请求
+     * @return mixed 表单处理结果
+     */
     public function handle(Request $request)
     {
         $form = $this->resolveForm($request);
@@ -33,7 +39,13 @@ class HandleFormController
 
         $input = $form->sanitize($request->all());
 
-        return $this->sendResponse($form->handle($input));
+        $response = $this->sendResponse($form->handle($input));
+        if ($response instanceof \Illuminate\Http\JsonResponse
+            && $response->isSuccessful() && ($response->getData(true)['status'] ?? false) === true) {
+            $form->finishUploads();
+        }
+
+        return $response;
     }
 
     public function uploadFile(Request $request)

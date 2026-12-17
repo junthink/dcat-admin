@@ -253,12 +253,13 @@ class Helper
      *      Helper::matchRequestPath('GET,POST:auth/user')
      *
      * @param  string  $path
-     * @param  null|string  $current
-     * @return bool
+     * @param  null|string  $current  目标路径
+     * @param  \Illuminate\Http\Request|null  $request  用于校验方法和路由名的目标请求
+     * @return bool 是否匹配
      */
-    public static function matchRequestPath($path, ?string $current = null)
+    public static function matchRequestPath($path, ?string $current = null, ?\Illuminate\Http\Request $request = null)
     {
-        $request = request();
+        $request ??= request();
         $current = $current ?: $request->decodedPath();
 
         if (Str::contains($path, ':')) {
@@ -543,6 +544,18 @@ class Helper
         }
 
         return true;
+    }
+
+    /**
+     * 文件预览仅允许 HTTP、HTTPS 和站内相对地址。
+     *
+     * @param  string  $url  预览地址
+     * @return bool 地址是否可用于预览或下载
+     */
+    public static function isPreviewUrl(string $url): bool
+    {
+        return ! preg_match('~[\x00-\x1f\x7f\\\\]~', $url)
+            && (bool) preg_match('~\A(?:https?://|/(?!/)|[^\s:/]+(?:/|$))~i', $url);
     }
 
     /**

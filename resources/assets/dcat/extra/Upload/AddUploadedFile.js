@@ -9,7 +9,12 @@ export default class AddUploadedFile {
         this.init = false;
     }
 
-    // 渲染已上传文件
+    /**
+     * 渲染已保存文件，将文件名与 HTML 标记分开处理。
+     *
+     * @param {Object} file 文件信息
+     * @returns {void}
+     */
     render(file) {
         let _this = this,
             parent =  _this.uploader,
@@ -17,31 +22,31 @@ export default class AddUploadedFile {
             showImg = parent.isImage(),
             html = "";
 
-        html += "<li title='" + file.serverPath + "'>";
+        html += "<li>";
 
         if (! showImg && options.sortable) {
             // 文件排序
             html += `
-<p style="right: 65px" class="file-action" data-file-act='order' data-order="1" data-id='${file.serverId}'><i class='feather icon-arrow-up'></i></p>
-<p style="right: 45px" class="file-action" data-file-act='order' data-order="0" data-id='${file.serverId}'><i class='feather icon-arrow-down'></i></p>
+<p style="right: 65px" class="file-action" data-file-act='order' data-order="1"><i class='feather icon-arrow-up'></i></p>
+<p style="right: 45px" class="file-action" data-file-act='order' data-order="0"><i class='feather icon-arrow-down'></i></p>
 `;
         }
 
         // 下载
         if (! showImg && options.downloadable) {
             html += `
-<p style="right: 25px" class="file-action" data-file-act='download' data-id='${file.serverUrl}'><i class='feather icon-download-cloud'></i></p>
+<p style="right: 25px" class="file-action" data-file-act='download'><i class='feather icon-download-cloud'></i></p>
 `;
         }
 
         if (showImg) {
-            html += `<p class='imgWrap'><img src='${file.serverUrl}'></p>`
+            html += `<p class='imgWrap'><img></p>`
         } else if (!options.disabled) {
-            html += `<p class="file-action" data-file-act="delete" data-id="${file.serverId}"><i class="feather icon-trash red-dark"></i></p>`;
+            html += `<p class="file-action" data-file-act="delete"><i class="feather icon-trash red-dark"></i></p>`;
         }
 
         html += "<p class='title' style=''><i class='feather icon-check text-white icon-success text-white'></i>";
-        html += file.serverPath;
+
         html += "</p>";
 
         if (showImg) {
@@ -49,15 +54,15 @@ export default class AddUploadedFile {
             html += "<div class='file-panel' >";
 
             if (!options.disabled) {
-                html += `<a class='btn btn-sm btn-white' data-file-act='deleteurl' data-id='${file.serverId}'><i class='feather icon-trash red-dark' style='font-size:13px'></i></a>`;
+                html += `<a class='btn btn-sm btn-white' data-file-act='deleteurl'><i class='feather icon-trash red-dark' style='font-size:13px'></i></a>`;
             }
-            html += `<a class='btn btn-sm btn-white' data-file-act='preview' data-url='${file.serverUrl}' ><i class='feather icon-zoom-in'></i></a>`;
+            html += `<a class='btn btn-sm btn-white' data-file-act='preview' ><i class='feather icon-zoom-in'></i></a>`;
 
             if (options.sortable) {
                 // 文件排序
                 html += `
-<a class='btn btn-sm btn-white' data-file-act='order' data-order="1" data-id='${file.serverId}'><i class='feather icon-arrow-up'></i></a>
-<a class='btn btn-sm btn-white' data-file-act='order' data-order="0" data-id='${file.serverId}'><i class='feather icon-arrow-down'></i></a>
+<a class='btn btn-sm btn-white' data-file-act='order' data-order="1"><i class='feather icon-arrow-up'></i></a>
+<a class='btn btn-sm btn-white' data-file-act='order' data-order="0"><i class='feather icon-arrow-down'></i></a>
 `;
             }
 
@@ -67,7 +72,22 @@ export default class AddUploadedFile {
         }
 
         html += "</li>";
-        html = $(html);
+        // 文件名和地址只作为数据写入，避免被浏览器解析为标记。
+        html = $(html).attr('title', file.serverPath);
+        html.find('.title').first().append(document.createTextNode(file.serverPath));
+        html.find('[data-file-act]').attr('data-id', file.serverId);
+        let url = '';
+        try {
+            const parsed = new URL(file.serverUrl, document.baseURI);
+            if (['http:', 'https:'].includes(parsed.protocol)) url = parsed.href;
+        } catch { /* 无效地址不提供预览 */ }
+        if (url) {
+            html.find('img').attr('src', url);
+            html.find('[data-file-act="preview"]').attr('data-url', url);
+            html.find('[data-file-act="download"]').attr('data-id', url);
+        } else {
+            html.find('[data-file-act="preview"], [data-file-act="download"]').remove();
+        }
 
         if (!showImg) {
             html.find('.file-type').show();

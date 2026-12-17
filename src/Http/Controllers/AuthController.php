@@ -53,7 +53,7 @@ class AuthController extends Controller
     public function postLogin(Request $request)
     {
         $credentials = $request->only([$this->username(), 'password']);
-        $remember = (bool) $request->input('remember', false);
+        $remember = config('admin.auth.remember') && $request->boolean('remember');
 
         /** @var \Illuminate\Validation\Validator $validator */
         $validator = Validator::make($credentials, [
@@ -130,52 +130,41 @@ class AuthController extends Controller
     }
 
     /**
-     * Update user setting.
+     * 更新当前账号资料，拒绝通用行内编辑请求。
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
     public function putSetting()
     {
-        $form = $this->settingForm();
+        // 个人资料不支持通用行内编辑，防止校验后重新映射敏感字段。
+        abort_if(request()->hasAny(['_editable', '_orderable']), 422);
 
-        if (! $this->validateCredentialsWhenUpdatingPassword()) {
-            $form->responseValidationMessages('old_password', trans('admin.old_password_error'));
-        }
-
-        return $form->update(Admin::user()->getKey());
-    }
-
-    protected function validateCredentialsWhenUpdatingPassword()
-    {
-        $user = Admin::user();
-
-        $oldPassword = \request('old_password');
-        $newPassword = \request('password');
-
-        if (
-            (! $newPassword)
-            || ($newPassword === $user->getAuthPassword())
-        ) {
-            return true;
-        }
-
-        if (! $oldPassword) {
-            return false;
-        }
-
-        return $this->guard()
-            ->getProvider()
-            ->validateCredentials($user, ['password' => $oldPassword]);
+        return $this->settingForm()->update(Admin::user()->getKey());
     }
 
     /**
-     * Model-form for user setting.
+     * 在实际改密时验证当前用户的旧密码。
+     *
+     * @return bool 旧密码是否有效
+     */
+    protected function validateCredentialsWhenUpdatingPassword()
+    {
+        $old = request('old_password');
+
+        return is_string($old) && $old !== ''
+            && $this->guard()->getProvider()->validateCredentials(Admin::user(), ['password' => $old]);
+    }
+
+    /**
+     * 创建个人设置表单，保存前校验旧密码与新密码确认值。
      *
      * @return Form
      */
     protected function settingForm()
     {
-        return new Form(new Administrator(), function (Form $form) {
+        $validatePassword = fn () => $this->validateCredentialsWhenUpdatingPassword();
+
+        return new Form(new Administrator(), function (Form $form) use ($validatePassword) {
             $form->action(admin_url('auth/setting'));
 
             $form->disableCreatingCheck();
@@ -206,10 +195,19 @@ class AuthController extends Controller
                 });
             $form->password('password_confirmation', trans('admin.password_confirmation'))->same('password');
 
-            $form->ignore(['password_confirmation', 'old_password']);
+            $form->ignore(['username', 'password_confirmation', 'old_password']);
 
-            $form->saving(function (Form $form) {
-                if ($form->password && $form->model()->password != $form->password) {
+            $form->saving(function (Form $form) use ($validatePassword) {
+                if ($form->password) {
+                    if (! is_string($form->password) || ! $validatePassword()) {
+                        return $form->validationErrorsResponse(['old_password' => [trans('admin.old_password_error')]]);
+                    }
+                    if ($form->password !== request('password_confirmation')) {
+                        return $form->validationErrorsResponse(['password_confirmation' => [trans('validation.same', [
+                            'attribute' => trans('admin.password_confirmation'), 'other' => trans('admin.password'),
+                        ])]]);
+                    }
+
                     $form->password = bcrypt($form->password);
                 }
 
@@ -218,7 +216,11 @@ class AuthController extends Controller
                 }
             });
 
-            $form->saved(function (Form $form) {
+            $form->saved(function (Form $form, $updated) {
+                if (! $updated) {
+                    return $form->response()->error(trans('admin.update_failed'));
+                }
+
                 return $form
                     ->response()
                     ->success(trans('admin.update_succeeded'))

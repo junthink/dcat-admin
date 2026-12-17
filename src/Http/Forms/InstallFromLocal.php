@@ -44,7 +44,7 @@ class InstallFromLocal extends Form implements LazyRenderable
         } catch (\Throwable $e) {
             Admin::reportException($e);
 
-            return $this->response()->error($e->getMessage());
+            return $this->response()->error(config('app.debug') ? $e->getMessage() : trans('admin.failed'));
         } finally {
             if (! empty($path)) {
                 @unlink($path);

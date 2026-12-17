@@ -87,6 +87,7 @@ use Illuminate\Validation\Validator;
  */
 class Form implements Renderable
 {
+    use \Dcat\Admin\Form\Concerns\FinishesUploads;
     use HasHtmlAttributes;
     use HasAuthorization;
     use HandleCascadeFields;
@@ -793,6 +794,12 @@ HTML;
         return $this->prepareInput($input);
     }
 
+    /**
+     * 按字段清理提交内容，并从服务端数据恢复文件原值。
+     *
+     * @param  array  $input  表单提交内容
+     * @return array 可交给业务处理器的字段
+     */
     public function prepareInput(array $input)
     {
         Helper::prepareHasOneRelation($this->fields, $input);
@@ -804,6 +811,13 @@ HTML;
                 unset($input[$column]);
 
                 continue;
+            }
+
+            if ($field instanceof Field\File) {
+                if (! $this->data && method_exists($this, 'default')) {
+                    $this->fill($this->default() ?: []);
+                }
+                $field->setOriginal($this->data()->toArray());
             }
 
             $input[$column] = $field->prepare($value);

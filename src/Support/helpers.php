@@ -267,7 +267,8 @@ if (! function_exists('admin_url')) {
             return $path;
         }
 
-        $secure = $secure ?: (config('admin.https') || config('admin.secure'));
+        // 未强制 HTTPS 时跟随当前请求协议。
+        $secure = (config('admin.https') || config('admin.secure')) ? true : $secure;
 
         return url(admin_base_path($path), $parameters, $secure);
     }

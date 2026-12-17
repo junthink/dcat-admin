@@ -10,6 +10,7 @@ use Dcat\Admin\Widgets\Form;
 abstract class Setting extends Form implements LazyRenderable
 {
     use LazyWidget;
+    use \Dcat\Admin\Traits\RequiresAdministrator;
 
     /**
      * @var ServiceProvider
@@ -97,14 +98,22 @@ abstract class Setting extends Form implements LazyRenderable
     }
 
     /**
-     * @return ServiceProvider
+     * 通过已注册的服务提供者核实设置表单与扩展的对应关系。
+     *
+     * @return ServiceProvider 当前设置表单所属扩展
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException 扩展与表单不匹配
      */
     public function extension()
     {
-        if (! empty($this->payload['_extension_'])) {
-            return Admin::extension()->get($this->payload['_extension_']);
+        if ($this->extension) {
+            return $this->extension;
         }
 
-        return $this->extension;
+        $name = $this->payload['_extension_'] ?? null;
+        $extension = is_string($name) && $name !== '' ? Admin::extension()->get($name) : null;
+        abort_unless($extension && is_callable([$extension, 'settingForm'])
+            && $extension->settingForm() instanceof static, 403);
+
+        return $this->extension = $extension;
     }
 }

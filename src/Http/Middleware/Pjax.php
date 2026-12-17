@@ -5,7 +5,6 @@ namespace Dcat\Admin\Http\Middleware;
 use Closure;
 use Dcat\Admin\Admin;
 use Illuminate\Http\Request;
-use Illuminate\Support\MessageBag;
 use Symfony\Component\HttpFoundation\Response;
 
 class Pjax
@@ -26,7 +25,8 @@ class Pjax
         }
 
         if (! $response->isSuccessful()) {
-            return $this->handleErrorResponse($response);
+            // 保留原有状态码和安全的业务错误，不将异常和表单密码写入会话。
+            return $response;
         }
 
         try {
@@ -35,30 +35,6 @@ class Pjax
         }
 
         return $response;
-    }
-
-    /**
-     * Handle Response with exceptions.
-     *
-     * @param  Response  $response
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    protected function handleErrorResponse(Response $response)
-    {
-        if (config('app.debug')) {
-            throw $response->exception;
-        }
-
-        $exception = $response->exception;
-
-        $error = new MessageBag([
-            'type'    => get_class($exception),
-            'message' => $exception->getMessage(),
-            'file'    => $exception->getFile(),
-            'line'    => $exception->getLine(),
-        ]);
-
-        return back()->withInput()->withErrors($error, 'exception');
     }
 
     /**

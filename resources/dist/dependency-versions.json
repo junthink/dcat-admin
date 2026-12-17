@@ -50,7 +50,7 @@
   "codemirror": "5.65.21",
   "commander": "15.0.0",
   "detect-libc": "2.1.2",
-  "dompurify": "3.4.17",
+  "dompurify": "3.5.1",
   "electron-to-chromium": "1.5.463",
   "esbuild": "0.28.2",
   "escalade": "3.2.0",

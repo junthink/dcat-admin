@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 trait HasFiles
 {
+    use FinishesUploads;
+
     /**
      * 文件上传操作.
      *

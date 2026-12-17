@@ -97,6 +97,7 @@ class File extends Field implements UploadFieldInterface
             return $this->destroy();
         }
 
+        abort_unless($file === null || $file === '' || (is_string($file) && Helper::array($file) === [$file]), 422, 'Invalid file value.');
         $this->destroyIfChanged($file);
 
         return $file;
