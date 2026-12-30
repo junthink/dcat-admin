@@ -12,7 +12,12 @@ class MenuCreationForm extends Component
 {
     protected $selector;
 
-    public function __construct($selector = 'form[method="POST"]')
+    /**
+     * 将菜单创建操作限定在业务表单内，排除导航栏的退出表单。
+     *
+     * @param  string  $selector  菜单表单选择器
+     */
+    public function __construct($selector = 'form.form-horizontal[method="POST"]')
     {
         $this->selector = $selector;
     }

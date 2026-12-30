@@ -32,16 +32,19 @@ class AuthTest extends TestCase
         });
     }
 
+    /**
+     * 使用测试库初始化时的凭据登录并核对首页及菜单。
+     *
+     * @return void
+     */
     public function testLogin()
     {
         $this->browse(function (Browser $browser) {
-            $credentials = ['username' => 'admin', 'password' => 'admin'];
-
             $browser->visit(admin_base_path('auth/login'))
                 ->assertPathIs(admin_base_path('auth/login'))
                 ->assertSeeText(__('admin.login'))
-                ->type('username', $credentials['username'])
-                ->type('password', $credentials['password'])
+                ->type('username', config('admin.auth.initial_username', 'admin'))
+                ->type('password', config('admin.auth.initial_password'))
                 ->press(__('admin.login'))
                 ->waitForLocation(admin_base_path('/'), 3)
                 ->assertPathIs(admin_base_path('/'))
@@ -57,13 +60,7 @@ class AuthTest extends TestCase
                 ->assertSeeText('GITHUB');
 
             $browser->within('.main-menu-content', function (Browser $browser) {
-                $browser->assertSeeText('Admin')
-                    ->clickLink($this->translateMenuTitle('Admin'));
-//                    ->waitForText($this->translateMenuTitle('Users'), 1)
-//                    ->waitForText($this->translateMenuTitle('Roles'), 1)
-//                    ->waitForText($this->translateMenuTitle('Permission'), 1)
-//                    ->waitForText($this->translateMenuTitle('Operation log'), 1)
-//                    ->waitForText($this->translateMenuTitle('Menu'), 1);
+                $browser->assertSeeText($this->translateMenuTitle('Admin'));
             });
         });
     }
@@ -79,10 +76,22 @@ class AuthTest extends TestCase
         return Admin::menu()->translate($title);
     }
 
+    /**
+     * 通过导航栏实际提交携带 CSRF 令牌的退出表单，并确认会话失效。
+     *
+     * @return void
+     */
     public function testLogout()
     {
         $this->browse(function (Browser $browser) {
-            $browser->visit(admin_base_path('auth/logout'))
+            $logout = 'form[action$="/auth/logout"][method="POST"]';
+            $browser->loginAs($this->getUser(), 'admin')
+                ->visit(admin_base_path('/'))
+                ->click('.dropdown-user-link')
+                ->waitFor($logout.' button[type="submit"]')
+                ->assertPresent($logout.' input[name="_token"]')
+                ->click($logout.' button[type="submit"]')
+                ->waitForLocation(admin_base_path('auth/login'))
                 ->assertPathIs(admin_base_path('auth/login'))
                 ->assertGuest('admin');
         });

@@ -370,8 +370,11 @@ test('scrolling grids keep row menus visible, anchored and interactive', async t
     assert.equal(await wrapper.evaluate(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'), true);
     const toggle = page.locator('.grid-dropdown-actions [data-toggle=dropdown]').first();
     await toggle.click();
-    const menu = page.locator('.grid-dropdown-actions .dropdown-menu.show');
-    await menu.waitFor();
+    const menuSelector = '.grid-dropdown-actions .dropdown-menu.show';
+    const menu = page.locator(menuSelector);
+    // 菜单先显示，随后才异步启动 Popper 定位。两次展开都等到定位生效再检查交互。
+    const positionedMenu = page.locator(`${menuSelector}[x-placement]`);
+    await positionedMenu.waitFor();
     const action = menu.locator('.regression-row-action');
     await assertReceivesPointer(action, 'scrolling grid row action');
     await page.screenshot({path: `${results}/grid-row-menu.png`});
@@ -384,7 +387,7 @@ test('scrolling grids keep row menus visible, anchored and interactive', async t
     await menu.waitFor({state: 'hidden'});
     assert.equal(await wrapper.evaluate(el => getComputedStyle(el).overflowX), 'auto');
     await toggle.click();
-    await menu.waitFor();
+    await positionedMenu.waitFor();
     await page.evaluate(() => jQuery(document).trigger('pjax:beforeReplace'));
     await menu.waitFor({state: 'hidden'});
 });

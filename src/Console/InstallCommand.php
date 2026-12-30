@@ -4,8 +4,10 @@ namespace Dcat\Admin\Console;
 
 use Dcat\Admin\Models\AdminTablesSeeder;
 use Illuminate\Console\Command;
-use Illuminate\Support\Str;
 
+/**
+ * 迁移并初始化后台，只有数据库准备完成后才生成应用文件。
+ */
 class InstallCommand extends Command
 {
     /**
@@ -30,37 +32,79 @@ class InstallCommand extends Command
     protected $directory = '';
 
     /**
-     * Execute the console command.
+     * 数据库初始化成功后才创建后台目录，保留子命令的失败状态。
      *
-     * @return void
+     * @return int 安装退出码
      */
     public function handle()
     {
-        $this->initDatabase();
+        if ($status = $this->initDatabase()) {
+            return $status;
+        }
 
         $this->initAdminDirectory();
 
         $this->info('Done.');
+
+        return self::SUCCESS;
     }
 
     /**
-     * Create tables and seed it.
+     * 迁移数据表并核实首次创建的管理员，避免将初始密码写入命令输出。
      *
-     * @return void
+     * @return int 迁移、初始化或账号核验失败时返回非零退出码
      */
     public function initDatabase()
     {
-        $this->call('migrate');
+        if ($status = $this->call('migrate')) {
+            return $status;
+        }
 
         $userModel = config('admin.database.users_model');
 
-        if ($userModel::count() == 0) {
-            $password = config('admin.auth.initial_password') ?: Str::random(32);
-            config(['admin.auth.initial_password' => $password]);
-            $this->call('db:seed', ['--class' => AdminTablesSeeder::class]);
-            $this->line('Administrator username: '.config('admin.auth.initial_username', 'admin'));
-            $this->line('Administrator initial password: '.$password);
+        // 初始化会清表，不能将软删除或被宿主全局作用域隐藏的账号当成空库。
+        $installed = $userModel::withoutGlobalScopes()->useWritePdo()->exists();
+        $users = $userModel::query()->useWritePdo();
+
+        if (! $installed) {
+            // 账号表为空也可能是部分迁移的旧库，拒绝覆盖已有权限或复用孤立的角色关联。
+            $connection = (new $userModel())->getConnection();
+            foreach (['roles', 'permissions', 'menu', 'role_users', 'role_permissions', 'role_menu', 'permission_menu'] as $key) {
+                if ($connection->table(config("admin.database.{$key}_table"))->useWritePdo()->exists()) {
+                    $this->error('Existing admin data found without users. Check the database before installing.');
+
+                    return self::FAILURE;
+                }
+            }
+
+            if ($status = $this->call('db:seed', ['--class' => AdminTablesSeeder::class])) {
+                return $status;
+            }
+
+            $users->where('username', config('admin.auth.initial_username', 'admin'));
         }
+
+        // 复装允许管理员改名，但不能把上次只写入账号、尚未绑定角色的残缺状态当成成功。
+        if (! $installed || config('admin.permission.enable')) {
+            $roleModel = config('admin.database.roles_model');
+            $users->whereHas('roles', static fn ($roles) => $roles->where('slug', $roleModel::ADMINISTRATOR));
+        }
+        if (! $users->exists()) {
+            $this->error('Administrator account or role was not initialized.');
+
+            return self::FAILURE;
+        }
+
+        if ($installed) {
+            return self::SUCCESS;
+        }
+
+        $this->info('Administrator account created.');
+        if (! config('admin.auth.initial_password')) {
+            $this->line('Run php artisan admin:reset-password to set a password before signing in.');
+        }
+
+        return self::SUCCESS;
     }
 
     /**

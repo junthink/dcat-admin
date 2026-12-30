@@ -13,7 +13,13 @@ class MenuEditForm extends MenuCreationForm
     protected $id;
     protected $selector;
 
-    public function __construct($id = null, $selector = 'form[method="POST"]')
+    /**
+     * 定位待编辑菜单及其业务表单。
+     *
+     * @param  int|string|null  $id  菜单编号或自定义选择器
+     * @param  string  $selector  菜单表单选择器
+     */
+    public function __construct($id = null, $selector = 'form.form-horizontal[method="POST"]')
     {
         if ($id && ! is_numeric($id)) {
             $selector = $id;

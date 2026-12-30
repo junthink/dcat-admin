@@ -6,8 +6,12 @@ use Dcat\Admin\Models\Administrator;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\Remote\RemoteWebDriver;
+use Illuminate\Support\Str;
 use Laravel\Dusk\TestCase as BaseTestCase;
 
+/**
+ * 在独立的 Laravel 测试应用中初始化后台及浏览器环境。
+ */
 abstract class DuskTestCase extends BaseTestCase
 {
     use CreatesApplication, BrowserExtension, InteractsWithDatabase;
@@ -27,12 +31,18 @@ abstract class DuskTestCase extends BaseTestCase
         $browser->loginAs($this->getUser(), 'admin');
     }
 
+    /**
+     * 每个测试在播种前注入独立凭据，不依赖固定默认口令或安装命令的输出。
+     *
+     * @return void
+     */
     public function setUp(): void
     {
         parent::setUp();
 
         $this->extendBrowser();
 
+        config(['admin.auth.initial_password' => Str::random(32)]);
         $this->boot();
     }
 

@@ -43,14 +43,14 @@ class MenuEditPage extends Page
     }
 
     /**
-     * Get the element shortcuts for the page.
+     * 定位页面业务表单，排除导航栏的退出表单。
      *
-     * @return array
+     * @return array<string, string> 页面元素选择器
      */
     public function elements()
     {
         return [
-            '@form' => 'form[method="POST"]',
+            '@form' => 'form.form-horizontal[method="POST"]',
         ];
     }
 }

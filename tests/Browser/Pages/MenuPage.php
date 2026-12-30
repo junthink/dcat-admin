@@ -57,32 +57,32 @@ class MenuPage extends Page
     }
 
     /**
-     * 创建.
+     * 提交新菜单，交给页面级用例检查成功提示和刷新后的菜单树。
      *
-     * @param  Browser  $browser
-     * @param  array  $input
-     * @return Browser
+     * @param  Browser  $browser  当前浏览器
+     * @param  array  $input  菜单及其角色、权限字段
+     * @return Browser 当前页面
      */
     public function newMenu(Browser $browser, array $input)
     {
         return $browser->within(new MenuCreationForm(), function (Browser $browser) use ($input) {
             $browser->fill($input);
 
-            $browser->pressAndWaitFor(__('admin.submit'), 2);
-            $browser->waitForLocation($this->url(), 2);
+            // 导航刷新会销毁原按钮，等待按钮重新可用可能错过成功提示。
+            $browser->press(__('admin.submit'));
         });
     }
 
     /**
-     * Get the element shortcuts for the page.
+     * 定位页面业务表单，排除导航栏的退出表单。
      *
-     * @return array
+     * @return array<string, string> 页面元素选择器
      */
     public function elements()
     {
         return [
             '@tree' => '.dd',
-            '@form' => 'form[method="POST"]',
+            '@form' => 'form.form-horizontal[method="POST"]',
         ];
     }
 }

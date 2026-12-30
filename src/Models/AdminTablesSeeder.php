@@ -5,10 +5,13 @@ namespace Dcat\Admin\Models;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
+/**
+ * 初始化后台默认账号、角色、权限与菜单，仅供首次安装或明确的重建操作使用。
+ */
 class AdminTablesSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * 重建内置数据，直接使用刚写入的模型绑定角色，避免读写分离时读取旧记录。
      *
      * @return void
      */
@@ -16,25 +19,28 @@ class AdminTablesSeeder extends Seeder
     {
         $createdAt = date('Y-m-d H:i:s');
 
-        // create a user.
-        Administrator::truncate();
-        Administrator::create([
+        // 与安装后的账号核验、密码重置使用同一套模型和认证列配置。
+        $userModel = config('admin.database.users_model');
+        $roleModel = config('admin.database.roles_model');
+        $authColumn = (new $userModel())->getAuthPasswordName();
+        $userModel::truncate();
+        $administrator = $userModel::create([
             'username'   => config('admin.auth.initial_username', 'admin'),
-            'password'   => bcrypt(config('admin.auth.initial_password') ?: Str::random(32)),
+            $authColumn  => bcrypt(config('admin.auth.initial_password') ?: Str::random(32)),
             'name'       => 'Administrator',
             'created_at' => $createdAt,
         ]);
 
         // create a role.
-        Role::truncate();
-        Role::create([
+        $roleModel::truncate();
+        $role = $roleModel::create([
             'name'       => 'Administrator',
-            'slug'       => Role::ADMINISTRATOR,
+            'slug'       => $roleModel::ADMINISTRATOR,
             'created_at' => $createdAt,
         ]);
 
         // add role to user.
-        Administrator::first()->roles()->save(Role::first());
+        $administrator->roles()->attach($role);
 
         //create a permission
         Permission::truncate();

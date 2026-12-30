@@ -3,12 +3,31 @@
 namespace Dcat\Admin\Traits;
 
 use Dcat\Admin\Support\Helper;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Collection;
 
 trait HasPermissions
 {
     protected $allPermissions;
+
+    /**
+     * 在内置及宿主自定义管理员模型序列化时隐藏认证字段，保留原有隐藏配置。
+     *
+     * @return void
+     */
+    public function initializeHasPermissions(): void
+    {
+        if (! $this instanceof Authenticatable) {
+            return;
+        }
+
+        // 更换认证列或停用记住登录后，旧列仍可能保留凭据。只限制序列化，不改变认证读取。
+        $this->mergeHidden(array_filter([
+            'password', 'remember_token', 'google2fa_secret',
+            $this->getAuthPasswordName(), $this->getRememberTokenName(),
+        ]));
+    }
 
     /**
      * Get all permissions of user.

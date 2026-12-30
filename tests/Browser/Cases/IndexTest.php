@@ -31,33 +31,20 @@ class IndexTest extends TestCase
         });
     }
 
+    /**
+     * 点击菜单组后核对子菜单，避免误点带有相同文案的站点标志。
+     *
+     * @return void
+     */
     public function testClickMenu()
     {
         $this->browse(function (Browser $browser) {
             $browser->visit(admin_base_path('/'))
                 ->within('.main-menu-content', function (Browser $browser) {
-                    $browser
-                        ->pause(500)
-                        ->clickLink($this->translateMenuTitle('Admin'));
-//                        ->whenTextAvailable($this->translateMenuTitle('Users'), 2)
-//                        ->clickLink($this->translateMenuTitle('Users'))
-//                        ->assertPathIs(admin_base_path('auth/users'))
-//                        ->clickLink($this->translateMenuTitle('Roles'))
-//                        ->assertPathIs(admin_base_path('auth/roles'))
-//                        ->clickLink($this->translateMenuTitle('Permission'))
-//                        ->assertPathIs(admin_base_path('auth/permissions'))
-//                        ->clickLink($this->translateMenuTitle('Menu'))
-//                        ->assertPathIs(admin_base_path('auth/menu'))
-//                        ->clickLink($this->translateMenuTitle('Operation log'))
-//                        ->assertPathIs(admin_base_path('auth/logs'))
-//                        ->clickLink($this->translateMenuTitle('Helpers'))
-//                        ->whenTextAvailable($this->translateMenuTitle('Extensions'), 2)
-//                        ->clickLink($this->translateMenuTitle('Extensions'))
-//                        ->assertPathIs(admin_base_path('helpers/extensions'))
-//                        ->clickLink($this->translateMenuTitle('Scaffold'))
-//                        ->assertPathIs(admin_base_path('helpers/scaffold'))
-//                        ->clickLink($this->translateMenuTitle('Icons'))
-//                        ->assertPathIs(admin_base_path('helpers/icons'));
+                    $browser->waitFor('.has-treeview > a.nav-link')
+                        ->clickLink($this->translateMenuTitle('Admin'), '.has-treeview > a.nav-link')
+                        ->waitForText($this->translateMenuTitle('Users'))
+                        ->assertSeeText($this->translateMenuTitle('Users'));
                 });
         });
     }

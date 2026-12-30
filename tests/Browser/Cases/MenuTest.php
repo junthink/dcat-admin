@@ -25,6 +25,11 @@ class MenuTest extends TestCase
         });
     }
 
+    /**
+     * 新建菜单后依次检查成功提示、页面刷新结果及权限关联。
+     *
+     * @return void
+     */
     public function testAddMenu()
     {
         $this->browse(function (Browser $browser) {
@@ -40,7 +45,10 @@ class MenuTest extends TestCase
             $browser
                 ->visit(new MenuPage())
                 ->newMenu($item)
-                ->waitForText(__('admin.save_succeeded'), 2);
+                ->waitForText(__('admin.save_succeeded'), 2)
+                ->waitForTextIn('@tree', $item['title'])
+                ->assertPathIs(admin_base_path('auth/menu'))
+                ->assertSeeIn('@tree', $item['title']);
 
             $newMenuId = Menu::query()->orderByDesc('id')->first()->id;
 

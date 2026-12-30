@@ -1,78 +1,67 @@
 <?php
 
-namespace Database\DummyNamespace;
+namespace Database\Seeders;
 
-use Dcat\Admin\Models;
-use Illuminate\Database\Seeder;
-use DB;
-
-class DummyClass extends Seeder
+/**
+ * 恢复导出的后台权限数据，保留目标环境的设置和扩展。
+ */
+class DummyClass extends \Illuminate\Database\Seeder
 {
     /**
-     * Run the database seeds.
+     * 在后台连接上恢复菜单、角色及其关联，导入账号时为每人独立生成新凭据。
      *
      * @return void
+     * @throws \RuntimeException 目标账号不为空，认证列与资料冲突或已有角色绑定与导入数据冲突
      */
     public function run()
     {
-        // base tables
-        ClassMenu::truncate();
-        ClassMenu::insert(
-            ArrayMenu
-        );
+        $tables = DummyTables;
+        $connection = \Illuminate\Support\Facades\DB::connection(config('admin.database.connection') ?: null);
 
-        ClassPermission::truncate();
-        ClassPermission::insert(
-            ArrayPermission
-        );
+        $connection->transaction(static function () use ($connection, $tables) {
+            $bindings = $connection->table(config('admin.database.role_users_table'));
+            if (isset($tables['users_table'])) {
+                if ($connection->table(config('admin.database.users_table'))->exists() || $bindings->exists()) {
+                    throw new \RuntimeException('User imports require empty admin user and user-role tables.');
+                }
 
-        ClassRole::truncate();
-        ClassRole::insert(
-            ArrayRole
-        );
+                // 源环境的密码和长期登录令牌不迁移。恢复后通过后台命令逐一重置密码。
+                $userModel = config('admin.database.users_model');
+                $user = new $userModel();
+                $column = $user->getAuthPasswordName();
+                // 目标环境的认证列可能与源库不同，不能将普通资料写成登录令牌。
+                $fields = array_keys($tables['users_table'][0] ?? []);
+                if (array_intersect($fields, [$column, $user->getRememberTokenName()])) {
+                    throw new \RuntimeException('A user profile field is configured as a destination credential.');
+                }
+                foreach (array_keys($tables['users_table']) as $index) {
+                    $tables['users_table'][$index][$column] = bcrypt(\Illuminate\Support\Str::random(32));
+                }
+            } else {
+                // 保留绑定时，同一个 ID 不能在目标库中悄悄指向另一种角色。
+                $roles = array_column($tables['roles_table'], 'slug', 'id');
+                $assigned = $bindings->leftJoin(config('admin.database.roles_table').' as roles', 'roles.id', '=', 'role_id')
+                    ->distinct()->get(['role_id', 'roles.slug']);
+                foreach ($assigned as $role) {
+                    if (! isset($roles[$role->role_id]) || $roles[$role->role_id] !== $role->slug) {
+                        throw new \RuntimeException('An existing user-role binding conflicts with the imported roles.');
+                    }
+                }
+            }
 
-        ClassSetting::truncate();
-		ClassSetting::insert(
-			ArraySetting
-		);
+            foreach ($tables as $key => $rows) {
+                $table = $connection->table(config('admin.database.'.$key));
+                // 避免 MySQL 的 TRUNCATE 隐式提交，失败时整批回滚。
+                if ($key !== 'users_table' && $key !== 'role_users_table') {
+                    $table->delete();
+                }
+                foreach (array_chunk($rows, 100) as $batch) {
+                    $table->insert($batch);
+                }
+            }
+        });
 
-		ClassExtension::truncate();
-		ClassExtension::insert(
-			ArrayExtension
-		);
-
-		ClassExtensionHistory::truncate();
-		ClassExtensionHistory::insert(
-			ArrayExtHistory
-		);
-
-        // pivot tables
-        DB::table('TablePermissionMenu')->truncate();
-		DB::table('TablePermissionMenu')->insert(
-			ArrayPivotPermissionMenu
-		);
-
-        DB::table('TableRoleMenu')->truncate();
-        DB::table('TableRoleMenu')->insert(
-            ArrayPivotRoleMenu
-        );
-
-        DB::table('TableRolePermissions')->truncate();
-        DB::table('TableRolePermissions')->insert(
-            ArrayPivotRolePermissions
-        );
-
-        // users tables
-        ClassUsers::truncate();
-        ClassUsers::insert(
-            ArrayUsers
-        );
-
-        DB::table('TableRoleUsers')->truncate();
-        DB::table('TableRoleUsers')->insert(
-            ArrayPivotRoleUsers
-        );
-
-        // finish
+        $menuModel = config('admin.database.menu_model');
+        (new $menuModel())->flushCache();
     }
 }
